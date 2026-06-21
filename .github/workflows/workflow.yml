@@ -1,0 +1,71 @@
+# Reference template for  YetiRocks/yeti-sdk-python/.github/workflows/workflow.yml
+# ---------------------------------------------------------------------------
+# This is a TEMPLATE, deliberately under sdks/release-templates/ (NOT
+# .github/workflows/) so it does not run in the monorepo. Copy it into the
+# standalone YetiRocks/yeti-sdk-python repo as `.github/workflows/workflow.yml`.
+#
+# PyPI trusted publishing (OIDC) — the PyPI "pending publisher" pins ALL of:
+#   project:     yeti-sdk
+#   repository:  YetiRocks/yeti-sdk-python
+#   workflow:    workflow.yml          <- this file's name in that repo
+#   environment: pypi                  <- the publish job MUST declare it
+# If any of those four don't match exactly, OIDC trust is silently refused.
+#
+# HELD: publishing is gated until release is green-lit. The `pypi` GitHub
+# Environment with a REQUIRED REVIEWER is the gate — the publish job pauses for
+# manual approval. No PyPI API token anywhere (OIDC only).
+#
+# Discipline-leader alignment: PyO3/maturin-action (the maintained maturin CI
+# action) + pypa/gh-action-pypi-publish (PyPA's official OIDC publisher).
+#
+# NOTE on the mirror: the wheel builds from the shared Rust crates
+# (yeti-sdk-uniffi -> yeti-sdk-client). The standalone repo must vendor or
+# submodule those crates so `maturin build` resolves manifest-path; the
+# monorepo->repo mirror step (YTC-524) is responsible for bringing them.
+name: workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (must equal pyproject version)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # bring the vendored Rust crates
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Build wheel (maturin, bindings = uniffi)
+        uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi            # manual-approval release gate (required reviewer)
+    permissions:
+      id-token: write            # OIDC — the whole point; no password/token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels
+          path: dist
+      - name: Publish to PyPI (trusted publishing, project = yeti-sdk)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        # intentionally NO `password:` — OIDC trusted publisher resolves identity

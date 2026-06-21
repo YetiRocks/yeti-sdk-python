@@ -1,0 +1,28 @@
+[build-system]
+# maturin builds the cdylib and bundles the uniffi-generated module into a
+# wheel in one step (`bindings = "uniffi"`). The manual path — `./build.sh` —
+# produces the same module for local dev without a maturin install.
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+# Distribution name is `yeti-sdk` to match the reserved PyPI project + the
+# YetiRocks/yeti-sdk-python trusted publisher (OIDC). The import module stays
+# `yeti_sdk` (see [tool.maturin] module-name). Convention: package `yeti-sdk`
+# on every registry.
+[project]
+name = "yeti-sdk"
+version = "0.1.0"
+description = "Python binding for the Yeti SDK (uniffi-generated over the host-import RPC store surface)"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/YetiRocks/yeti-sdk-python"
+
+[tool.maturin]
+# uniffi bindings mode: maturin invokes the generator off the built cdylib.
+# The Rust source is the shared crate, not co-located in this package dir.
+manifest-path = "../yeti-sdk-uniffi/Cargo.toml"
+bindings = "uniffi"
+module-name = "yeti_sdk"
