@@ -20,9 +20,43 @@ readme = "README.md"
 [project.urls]
 Repository = "https://github.com/YetiRocks/yeti-sdk-python"
 
+[project.optional-dependencies]
+# Test tier: the pure-Python `yeti_sdk_testkit` suite needs only pytest +
+# pytest-asyncio. Lint/format are pinned so `pytest` and `ruff`/`black` behave
+# the same in CI as locally.
+test = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "black>=24.0",
+]
+
 [tool.maturin]
 # uniffi bindings mode: maturin invokes the generator off the built cdylib.
 # The Rust source is the shared crate, not co-located in this package dir.
 manifest-path = "../yeti-sdk-uniffi/Cargo.toml"
 bindings = "uniffi"
 module-name = "yeti_sdk"
+
+# ---------------------------------------------------------------------------
+# Test-support package. `yeti_sdk` itself is uniffi-generated and gitignored;
+# `yeti_sdk_testkit` is the hand-written Python (typed-record bridge, keyspace,
+# wire enums, scan paging) the tests share. It lives under `python/` and is
+# installed for the test run, not bundled into the published wheel (maturin
+# builds the wheel from the Rust crate via [tool.maturin] above).
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+pythonpath = ["python"]
+asyncio_mode = "auto"
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+src = ["python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.black]
+line-length = 100
+target-version = ["py39"]
