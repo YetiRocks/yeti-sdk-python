@@ -10,4 +10,10 @@ __pycache__/
 *.pyc
 # packaging output
 /dist
+/build
 *.egg-info
+# test / lint caches and local venv
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
